@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Household Budget Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; background:#f3f4f6; color:#111827; }
+    .wrap { max-width:900px; margin:0 auto; background:#ffffff; padding:18px; border-radius:10px; box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+    h1 { margin:0 0 12px; font-size:22px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    label { font-size:14px; }
+    input[type="date"], input[type="number"], select, input[type="text"] { padding:6px; border:1px solid #ddd; border-radius:6px; }
+    button { padding:8px 12px; border-radius:6px; border:0; background:#0ea5a4; color:white; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; }
+    th, td { padding:8px; border-bottom:1px solid #eee; text-align:left; font-size:14px; }
+    th { background:#f9fafb; }
+    .remaining { font-weight:bold; }
+    .negative { color:#dc2626; }
+    .positive { color:#059669; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Household Budget Tracker</h1>
+
+    <form id="expenseForm" class="row">
+      <label>Date<br><input type="date" id="date" required></label>
+      <label>Category<br>
+        <select id="category"></select>
+      </label>
+      <label>Description<br><input type="text" id="desc"></label>
+      <label>Amount ($)<br><input type="number" id="amount" min="0" step="0.01" required></label>
+      <div style="align-self:end;"><button type="submit">Add Expense</button></div>
+    </form>
+
+    <h3>Budget Overview (Weekly)</h3>
+    <table>
+      <thead><tr><th>Category</th><th>Budget</th><th>Spent</th><th>Remaining</th></tr></thead>
+      <tbody id="budgetTable"></tbody>
+    </table>
+
+    <h3>Expenses</h3>
+    <table>
+      <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead>
+      <tbody id="expensesTable"></tbody>
+    </table>
+  </div>
+
+<script>
+// ===== Default budgets (weekly) =====
+const budgets = {
+  "Mortgage": 539.70,
+  "Lunata – Overheads": 583,
+  "Mobile": 16.11, // 70 per month ≈ 16.11 per week
+  "Rent": 250,
+  "Insurance (Car and Bike)": 200,
+  "Lunata insurance": 25,
+  "Health insurance": 36,
+  "Car loan": 260,
+  "iPhone Telstra": 77,
+  "Super contributions": 200,
+  "Groceries": 120,
+  "Miscellaneous": 100,
+  "Eating out": 50,
+  "Fuel": 35,
+  "Public transport": 10,
+  "Rego (Car and bike)": 121,
+  "Maintenance vehicles": 20,
+  "Child support": 500
+};
+
+let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+// ===== Rendering =====
+function renderCategoryOptions() {
+  const sel = document.getElementById("category");
+  sel.innerHTML = "";
+  Object.keys(budgets).forEach(cat => {
+    const opt = document.createElement("option");
+    opt.value = cat; opt.textContent = cat;
+    sel.appendChild(opt);
+  });
+}
+
+function renderTables() {
+  const budgetTable = document.getElementById("budgetTable");
+  budgetTable.innerHTML = "";
+  Object.keys(budgets).forEach(cat => {
+    const spent = expenses.filter(e => e.category===cat).reduce((s,e)=>s+e.amount,0);
+    const remaining = budgets[cat] - spent;
+    budgetTable.innerHTML += `
+      <tr>
+        <td>${cat}</td>
+        <td>$${budgets[cat].toFixed(2)}</td>
+        <td>$${spent.toFixed(2)}</td>
+        <td class="remaining ${remaining<0?'negative':'positive'}">$${remaining.toFixed(2)}</td>
+      </tr>`;
+  });
+
+  const expTable = document.getElementById("expensesTable");
+  expTable.innerHTML = "";
+  expenses.forEach(e=>{
+    expTable.innerHTML += `
+      <tr>
+        <td>${e.date}</td>
+        <td>${e.category}</td>
+        <td>${e.desc||""}</td>
+        <td>$${e.amount.toFixed(2)}</td>
+      </tr>`;
+  });
+}
+
+// ===== Add expense =====
+document.getElementById("expenseForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const date = document.getElementById("date").value;
+  const category = document.getElementById("category").value;
+  const desc = document.getElementById("desc").value;
+  const amount = parseFloat(document.getElementById("amount").value);
+  if (!date || !category || isNaN(amount)) return;
+  expenses.push({date, category, desc, amount});
+  localStorage.setItem("expenses", JSON.stringify(expenses));
+  renderTables();
+  e.target.reset();
+  document.getElementById("date").value = new Date().toISOString().slice(0,10);
+});
+
+// ===== Init =====
+(function init(){
+  renderCategoryOptions();
+  renderTables();
+  document.getElementById("date").value = new Date().toISOString().slice(0,10);
+})();
+</script>
+</body>
+</html>
